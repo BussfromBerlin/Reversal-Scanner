@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "./db";
 import { fetchDaily, type Quote } from "./yahoo";
 import { RSI_HIGH, RSI_LOW, rsi, scanTicker, snapshot, sortSignals, type Bar, type Signal } from "./scanner";
+import { commentTrix, latestTrix } from "./trix";
 import { lastSlot, nextSlot } from "./schedule";
 
 export const SCAN_DAYS = 10;
@@ -15,8 +16,15 @@ export type Alert = Signal & { provisional: boolean };
 type CacheRow = { symbol: string; fetched_at: string; intraday: boolean; bars: Bar[] };
 type TickerRow = { symbol: string; name: string | null; is_default: boolean };
 
-function describe(sym: string, q: Quote, alerts: Alert[]): { summary: string; close: number; rsi: number } {
+function describe(
+  sym: string,
+  q: Quote,
+  alerts: Alert[],
+): { summary: string; close: number; rsi: number; trix3: number | null; trix5: number | null; trixComment: string } {
   const snap = snapshot(sym, q.bars);
+  const closes = q.bars.map((b) => b.c);
+  const { trix3, trix5, trix3Prev } = latestTrix(closes);
+  const trixComment = commentTrix(trix3, trix3Prev, trix5);
   const zone = snap.rsi < RSI_LOW ? " (oversold)" : snap.rsi > RSI_HIGH ? " (overbought)" : "";
   const rsiText = `RSI ${snap.rsi}${zone}, 10d range ${snap.rsi_min_10d}–${snap.rsi_max_10d}`;
   let summary: string;
@@ -29,7 +37,14 @@ function describe(sym: string, q: Quote, alerts: Alert[]): { summary: string; cl
     const nearMiss = snap.rsi_min_10d < RSI_LOW || snap.rsi_max_10d > RSI_HIGH;
     summary = `No signal in last ${SCAN_DAYS} sessions. ${rsiText}.${nearMiss ? " Near miss: RSI in the zone with no qualifying pattern." : ""}`;
   }
-  return { summary, close: snap.close, rsi: snap.rsi };
+  return {
+    summary,
+    close: snap.close,
+    rsi: snap.rsi,
+    trix3: Number.isFinite(trix3) ? trix3 : null,
+    trix5: Number.isFinite(trix5) ? trix5 : null,
+    trixComment,
+  };
 }
 
 function alertsFor(sym: string, q: { bars: Bar[]; intraday: boolean }, days = SCAN_DAYS): Alert[] {
@@ -55,9 +70,21 @@ async function scanSymbols(symbols: string[], trigger: string): Promise<{ ok: nu
         const alerts = alertsFor(sym, q);
         const d = describe(sym, q, alerts);
         await sql(
-          `insert into scan_log (run_id, symbol, last_bar_date, close, rsi, provisional, signals, summary)
-           values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8)`,
-          [run.id, sym, q.bars[q.bars.length - 1].date, d.close, Number.isFinite(d.rsi) ? d.rsi : null, q.intraday, JSON.stringify(alerts), d.summary],
+          `insert into scan_log (run_id, symbol, last_bar_date, close, rsi, provisional, signals, summary, trix3, trix5, trix_comment)
+           values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9, $10, $11)`,
+          [
+            run.id,
+            sym,
+            q.bars[q.bars.length - 1].date,
+            d.close,
+            Number.isFinite(d.rsi) ? d.rsi : null,
+            q.intraday,
+            JSON.stringify(alerts),
+            d.summary,
+            d.trix3,
+            d.trix5,
+            d.trixComment,
+          ],
         );
         ok++;
       } catch (e) {
@@ -180,9 +207,11 @@ export async function getState() {
   const caches = await sql<CacheRow>("select symbol, fetched_at, intraday, bars from price_cache");
   const logs = await sql<{
     id: number; symbol: string; run_at: string; last_bar_date: string | null; close: number | null; rsi: number | null;
-    provisional: boolean; summary: string; error: string | null; trigger: string;
+    provisional: boolean; summary: string; trix3: number | null; trix5: number | null; trix_comment: string | null;
+    error: string | null; trigger: string;
   }>(
-    `select l.id, l.symbol, l.run_at, l.last_bar_date::text as last_bar_date, l.close, l.rsi, l.provisional, l.summary, l.error, r.trigger
+    `select l.id, l.symbol, l.run_at, l.last_bar_date::text as last_bar_date, l.close, l.rsi, l.provisional, l.summary,
+            l.trix3, l.trix5, l.trix_comment, l.error, r.trigger
      from scan_log l join scan_runs r on r.id = l.run_id
      where l.id in (select id from (select id, row_number() over (partition by symbol order by run_at desc, id desc) as rn from scan_log) x where rn <= 30)
      order by l.run_at desc, l.id desc`,

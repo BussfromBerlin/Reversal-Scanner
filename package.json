@@ -7,7 +7,8 @@
     "build": "next build && node scripts/migrate.mjs",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test:watchlist": "node --experimental-strip-types test/watchlist.ts"
+    "test:watchlist": "node --experimental-strip-types test/watchlist.ts",
+    "test:trix": "node --experimental-strip-types test/trix.ts"
   },
   "license": "ISC",
   "dependencies": {

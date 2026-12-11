@@ -80,6 +80,14 @@ export default function TickerCard({
                 {l.provisional && <span className="badge prov" title="Scanned while the session was open">intraday bar</span>}
               </div>
               <div>{l.summary}</div>
+              {l.trix_comment && (
+                <div
+                  className="trix-note"
+                  title={l.trix3 != null && l.trix5 != null ? `TRIX3 ${l.trix3.toFixed(4)}, TRIX5 ${l.trix5.toFixed(4)}` : undefined}
+                >
+                  {l.trix_comment}
+                </div>
+              )}
             </li>
           ))}
         </ul>

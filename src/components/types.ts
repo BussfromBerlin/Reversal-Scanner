@@ -11,6 +11,9 @@ export type LogEntry = {
   rsi: number | null;
   provisional: boolean;
   summary: string;
+  trix3: number | null;
+  trix5: number | null;
+  trix_comment: string | null;
   error: string | null;
   trigger: string;
 };
