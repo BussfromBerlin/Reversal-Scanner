@@ -6,7 +6,8 @@
     "dev": "next dev -p 3000 -H 127.0.0.1",
     "build": "next build && node scripts/migrate.mjs",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:watchlist": "node --experimental-strip-types test/watchlist.ts"
   },
   "license": "ISC",
   "dependencies": {

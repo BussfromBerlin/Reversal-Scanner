@@ -101,8 +101,17 @@ async function lastRunAt(): Promise<number | null> {
   return row?.run_at ? new Date(row.run_at).getTime() : null;
 }
 
-async function allSymbols(): Promise<string[]> {
+/** Every symbol on the dashboard watchlist (defaults and user-added). */
+export async function watchlistSymbols(): Promise<string[]> {
   return (await sql<{ symbol: string }>("select symbol from tickers order by is_default desc, added_at")).map((r) => r.symbol);
+}
+
+async function symbolsMissingCache(): Promise<string[]> {
+  return (
+    await sql<{ symbol: string }>(
+      "select t.symbol from tickers t left join price_cache p on p.symbol = t.symbol where p.symbol is null order by t.is_default desc, t.added_at",
+    )
+  ).map((r) => r.symbol);
 }
 
 /** Runs the daily scan when the most recent 16:15 ET weekday slot has no scan after it yet. */
@@ -112,7 +121,7 @@ export async function refreshIfDue(): Promise<boolean> {
   await exclusive(async () => {
     const again = await lastRunAt();
     if (again !== null && again >= lastSlot()) return;
-    await scanSymbols(await allSymbols(), last === null ? "initial" : "scheduled");
+    await scanSymbols(await watchlistSymbols(), last === null ? "initial" : "scheduled");
   });
   return true;
 }
@@ -122,7 +131,7 @@ export async function manualRefresh(): Promise<{ ran: boolean; retryInSec?: numb
   if (last !== null && Date.now() - last < MANUAL_COOLDOWN_MS) {
     return { ran: false, retryInSec: Math.ceil((MANUAL_COOLDOWN_MS - (Date.now() - last)) / 1000) };
   }
-  await exclusive(async () => scanSymbols(await allSymbols(), "manual"));
+  await exclusive(async () => scanSymbols(await watchlistSymbols(), "manual"));
   return { ran: true };
 }
 
@@ -136,7 +145,7 @@ export async function addTicker(symbol: string): Promise<{ ok: boolean; error?: 
     return { ok: false, error: `Yahoo Finance has no daily data for ${symbol}.` };
   }
   await sql("insert into tickers (symbol) values ($1) on conflict (symbol) do nothing", [symbol]);
-  await scanSymbols([symbol], "added");
+  await exclusive(async () => scanSymbols([symbol], "added"));
   return { ok: true };
 }
 
@@ -163,6 +172,10 @@ export async function tickerExists(symbol: string): Promise<boolean> {
 }
 
 export async function getState() {
+  const missing = await symbolsMissingCache();
+  if (missing.length) {
+    await exclusive(async () => scanSymbols(missing, "catchup"));
+  }
   const tickers = await sql<TickerRow>("select symbol, name, is_default from tickers order by is_default desc, added_at");
   const caches = await sql<CacheRow>("select symbol, fetched_at, intraday, bars from price_cache");
   const logs = await sql<{

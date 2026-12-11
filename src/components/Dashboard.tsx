@@ -120,7 +120,7 @@ export default function Dashboard() {
               />
               <button type="submit" disabled={adding || !symbol.trim()}>{adding ? "Adding…" : "Add & scan"}</button>
             </form>
-            <span className="muted">{state.tickers.length}/{state.maxTickers} tickers · alerts cover the last {state.scanDays} sessions · chart markers cover the full year</span>
+            <span className="muted">{state.tickers.length}/{state.maxTickers} tickers on the watchlist · alerts list every symbol · last {state.scanDays} sessions · chart markers cover the full year</span>
           </section>
 
           <section className="grid">

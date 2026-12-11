@@ -14,7 +14,7 @@ npm run dev
 Open http://127.0.0.1:3000. The first page load fetches a year of data and runs the first scan (a few seconds).
 
 - Data (tickers, scan log, notes) is kept in an embedded Postgres (PGlite) under `.data/pglite/`. Delete that folder to start fresh. Set `PGLITE_DIR=memory` for a throwaway session, or `DATABASE_URL` to use a real Postgres instead.
-- Daily scan: due at 16:15 ET on weekdays. It runs on the first page load after that time, and an open tab reloads itself just after 16:15 ET. Nothing runs while the app is stopped. "Refresh now" rescans on demand, at most once a minute.
+- Daily scan: due at 16:15 ET on weekdays. It runs on the first page load after that time, and an open tab reloads itself just after 16:15 ET. Nothing runs while the app is stopped. "Refresh now" rescans on demand, at most once a minute. Every scan (initial, scheduled, manual, add-ticker, and catch-up for symbols missing cached OHLC) runs the same Nison + RSI rules across the **full watchlist** in the database—defaults plus every ticker you add—not only SPY, QQQ, and GLD.
 - Port in use? `npm run dev -- -p 3001`.
 - Production-style run: `npm run build && npm start`.
 
