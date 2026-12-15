@@ -123,6 +123,13 @@ export default function Dashboard() {
             <span className="muted">{state.tickers.length}/{state.maxTickers} tickers on the watchlist · alerts list every symbol · last {state.scanDays} sessions · chart markers cover the full year</span>
           </section>
 
+          <p className="legend-help">
+            Scan log TRIX is daily TRIX3 vs TRIX5 on ln(close)—not Dash1 weekly TRIX2. On TRIX Dash1,{" "}
+            <strong>TRIX2 ≤p10</strong> (weekly TRIX2 at/below the ticker 10th percentile, Champion 2/5/7) is display-only
+            reversal context, not an auto-buy here or a Champion gate. TradingView TRIX scale ≠ Dash1 (often ~100×, e.g. MU).
+            Pulse + Champion both BUY on Dash1 is a higher-conviction watch (display only).
+          </p>
+
           <section className="grid">
             {state.tickers.map((t) => (
               <TickerCard

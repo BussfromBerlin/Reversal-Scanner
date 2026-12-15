@@ -27,4 +27,14 @@ node --experimental-strip-types test/parity.ts /tmp/parity
 python3 test/parity.py /tmp/parity path/to/nison_scanner.py
 ```
 
+## TRIX vs TRIX Dash1 (display only)
+
+The per-ticker scan log shows **daily TRIX3 vs TRIX5** on ln(close). That is separate from **TRIX Dash1**, which uses weekly TRIX on the Champion stack (2/5/7).
+
+On Dash1, **TRIX2 ≤p10** (weekly TRIX2 at or below the ticker’s 10th percentile) is **display-only** reversal context. It does not trigger buys in this scanner and is not a Champion buy gate.
+
+**TradingView** TRIX is not on the same numeric scale as Dash1 (often about 100× on the same name, e.g. MU).
+
+When **Pulse** and **Champion** are both BUY on Dash1, use that as a **higher-conviction watch** only—still display context, not a signal from this app.
+
 Educational screening tool, not investment advice.
