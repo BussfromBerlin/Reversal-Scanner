@@ -34,7 +34,7 @@ const TWO_BAR = new Set([
   "Tweezer Bottom", "Tweezer Top",
 ]);
 
-export type Bar = { date: string; o: number; h: number; l: number; c: number };
+export type Bar = { date: string; o: number; h: number; l: number; c: number; v?: number };
 export type Direction = "bull" | "bear";
 export type Status = "pending" | "confirmed" | "unconfirmed" | "invalidated";
 

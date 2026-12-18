@@ -28,3 +28,11 @@ python3 test/parity.py /tmp/parity path/to/nison_scanner.py
 ```
 
 Educational screening tool, not investment advice.
+
+## Pulse + Champion BUY blink (display only)
+
+Ticker cards can show a **rising-edge** green flash when **Champion** and **Pulse** both flip to **BUY** on the latest session (not both BUY the prior day), and a **+26w** secondary marker on the session **26 calendar weeks** after such an entry.
+
+- **Scan log TRIX** stays daily **TRIX(3)/TRIX(5)** on ln(close) (`src/lib/trix.ts`) — reversal context only.
+- **Pulse/Champion BUY** for the blink uses Dash1/Stocks stacks on the same Yahoo daily series (weekly bars resampled Mon-start weeks): Champion weekly 2/5/7 + daily 3/6/16 on ln(H/L/C), scored entry ≥3.0 with Tx off; Pulse weekly 2/4/6 + daily 2/5/12 with CMF≥0 and softScore≥18.
+- CSS: `row-pulse-champion-buy` (rising edge), `pulse-champion-buy-26w` / `pulse-champion-26w-badge` (+26 weeks). Does not change reversal scan rules or trading gates.
