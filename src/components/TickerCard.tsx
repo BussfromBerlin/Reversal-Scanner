@@ -31,10 +31,17 @@ export default function TickerCard({
   };
 
   return (
-    <article className="card" id={`t-${t.symbol}`}>
+    <article className={`card${t.pulseChampionRowClass ? ` ${t.pulseChampionRowClass}` : ""}`} id={`t-${t.symbol}`}>
       <div className="card-head">
         <div>
-          <h3>{t.symbol}</h3>
+          <h3>
+            {t.symbol}
+            {t.pulseChampionBlink === "26w" ? (
+              <span className="pulse-champion-26w-badge" title="26 calendar weeks after rising-edge Pulse+Champion BUY">
+                +26w
+              </span>
+            ) : null}
+          </h3>
           <span className="muted name">{t.name}</span>
         </div>
         {s ? (

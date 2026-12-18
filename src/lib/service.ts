@@ -2,6 +2,7 @@ import "server-only";
 import { sql } from "./db";
 import { fetchDaily, type Quote } from "./yahoo";
 import { RSI_HIGH, RSI_LOW, rsi, scanTicker, snapshot, sortSignals, type Bar, type Signal } from "./scanner";
+import { pulseChampionBlinkFromDaily } from "./pulseChampion";
 import { commentTrix, latestTrix } from "./trix";
 import { lastSlot, nextSlot } from "./schedule";
 
@@ -230,6 +231,7 @@ export async function getState() {
     const recent = c ? alertsFor(t.symbol, { bars, intraday: c.intraday }) : [];
     alerts.push(...recent);
     const r = bars.length ? rsi(bars.map((b) => b.c)) : [];
+    const pc = bars.length ? pulseChampionBlinkFromDaily(bars) : null;
     return {
       symbol: t.symbol,
       name: t.name,
@@ -242,6 +244,9 @@ export async function getState() {
       snapshot: bars.length ? snapshot(t.symbol, bars) : null,
       log: logs.filter((l) => l.symbol === t.symbol),
       notes: notes.filter((n) => n.symbol === t.symbol),
+      pulseChampionBlink: pc?.blink ?? null,
+      pulseChampionRowClass: pc?.rowClass ?? null,
+      pulseChampionNote: pc?.note,
     };
   });
   return {

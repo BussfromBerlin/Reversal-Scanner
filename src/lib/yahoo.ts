@@ -41,10 +41,19 @@ export async function fetchDaily(symbol: string, range = "1y"): Promise<Quote> {
   const bars: Bar[] = [];
   for (let k = 0; k < ts.length; k++) {
     const o = q.open?.[k], h = q.high?.[k], l = q.low?.[k], c = q.close?.[k];
-    if ([o, h, l, c].some((v) => typeof v !== "number" || Number.isNaN(v))) continue;
+    const v = q.volume?.[k];
+    if ([o, h, l, c].some((x) => typeof x !== "number" || Number.isNaN(x))) continue;
     const date = exchangeDate(ts[k], tz);
-    if (bars.length && bars[bars.length - 1].date === date) bars[bars.length - 1] = { date, o, h, l, c };
-    else bars.push({ date, o, h, l, c });
+    const row: Bar = {
+      date,
+      o,
+      h,
+      l,
+      c,
+      v: typeof v === "number" && !Number.isNaN(v) ? v : undefined,
+    };
+    if (bars.length && bars[bars.length - 1].date === date) bars[bars.length - 1] = row;
+    else bars.push(row);
   }
   if (bars.length < 20) throw new Error(`Not enough daily history for ${symbol}`);
 

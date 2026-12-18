@@ -32,6 +32,9 @@ export type TickerCard = {
   snapshot: Snapshot | null;
   log: LogEntry[];
   notes: Note[];
+  pulseChampionBlink?: "rising" | "26w" | null;
+  pulseChampionRowClass?: string | null;
+  pulseChampionNote?: string;
 };
 
 export type State = {
